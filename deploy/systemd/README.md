@@ -1,6 +1,6 @@
-# reachy-mini-deamon systemd installer
+# reachy-mini-daemon systemd installer
 
-This directory contains a small installer for running `reachy-mini-deamon` as a
+This directory contains a small installer for running `reachy-mini-daemon` as a
 systemd service. The installer uses `pipx` to install the Python application for
 the selected runtime user with Python 3.10, then writes and enables a
 system-level unit.
@@ -9,16 +9,16 @@ system-level unit.
 
 ```bash
 cd deploy/systemd
-./install-reachy-mini-deamon-systemd.sh
+./install-reachy-mini-daemon-systemd.sh
 ```
 
 By default the script:
 
-- installs the `reachy-mini-deamon` package with `pipx`
+- installs the `reachy-mini` package with `pipx`
 - requires `python3.10` and `python3.10-venv` to already be installed
 - creates the pipx virtual environment with `python3.10`
 - runs the service as the invoking sudo user, or the current user
-- creates `/etc/systemd/system/reachy-mini-deamon.service`
+- creates `/etc/systemd/system/reachy-mini-daemon.service`
 - enables and starts the service
 
 ## Useful overrides
@@ -26,36 +26,36 @@ By default the script:
 Install from a local package directory:
 
 ```bash
-./install-reachy-mini-deamon-systemd.sh --package /path/to/reachy-mini-deamon
+./install-reachy-mini-daemon-systemd.sh --package /path/to/reachy-mini
 ```
 
 Install from a git URL:
 
 ```bash
-./install-reachy-mini-deamon-systemd.sh --package 'git+https://example.com/reachy-mini-deamon.git'
+./install-reachy-mini-daemon-systemd.sh --package 'git+https://example.com/reachy-mini.git'
 ```
 
 Run under a specific Linux user:
 
 ```bash
-./install-reachy-mini-deamon-systemd.sh --user radxa
+./install-reachy-mini-daemon-systemd.sh --user radxa
 ```
 
 Use an explicit Python 3.10 path:
 
 ```bash
-./install-reachy-mini-deamon-systemd.sh --python /usr/bin/python3.10
+./install-reachy-mini-daemon-systemd.sh --python /usr/bin/python3.10
 ```
 
 Create the unit without starting it:
 
 ```bash
-./install-reachy-mini-deamon-systemd.sh --no-start
+./install-reachy-mini-daemon-systemd.sh --no-start
 ```
 
 Check the service after installation:
 
 ```bash
-systemctl status reachy-mini-deamon.service
-journalctl -u reachy-mini-deamon.service -f
+systemctl status reachy-mini-daemon.service
+journalctl -u reachy-mini-daemon.service -f
 ```
