@@ -101,21 +101,8 @@ command -v getent >/dev/null 2>&1 || die "getent is required"
 command -v systemctl >/dev/null 2>&1 || die "systemctl is required"
 
 ensure_python() {
-  if command -v "$PYTHON_BIN" >/dev/null 2>&1; then
-    PYTHON_PATH="$(command -v "$PYTHON_BIN")"
-    return 0
-  fi
-
-  if command -v apt-get >/dev/null 2>&1 && [[ "$PYTHON_BIN" =~ ^python[0-9.]+$ ]]; then
-    log "$PYTHON_BIN not found; installing $PYTHON_BIN and ${PYTHON_BIN}-venv"
-    as_root apt-get update
-    as_root apt-get install -y "$PYTHON_BIN" "${PYTHON_BIN}-venv"
-    PYTHON_PATH="$(command -v "$PYTHON_BIN" || true)"
-    [[ -n "$PYTHON_PATH" ]] || die "$PYTHON_BIN was installed, but the command is still not available"
-    return 0
-  fi
-
-  die "$PYTHON_BIN is required"
+  command -v "$PYTHON_BIN" >/dev/null 2>&1 || die "$PYTHON_BIN is required; install Python 3.10 before running this script"
+  PYTHON_PATH="$(command -v "$PYTHON_BIN")"
 }
 
 ensure_python
@@ -169,15 +156,7 @@ ensure_python_venv() {
     return 0
   fi
 
-  if command -v apt-get >/dev/null 2>&1 && [[ "$PYTHON_BIN" =~ ^python[0-9.]+$ ]]; then
-    log "$PYTHON_BIN venv support not found; installing ${PYTHON_BIN}-venv"
-    as_root apt-get update
-    as_root apt-get install -y "${PYTHON_BIN}-venv"
-    "$PYTHON_PATH" -m venv --help >/dev/null 2>&1 || die "${PYTHON_BIN}-venv is installed, but venv still does not work"
-    return 0
-  fi
-
-  die "$PYTHON_BIN must support venv for pipx installs"
+  die "$PYTHON_BIN must support venv for pipx installs; install ${PYTHON_BIN}-venv before running this script"
 }
 
 ensure_pipx

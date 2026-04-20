@@ -15,6 +15,7 @@ cd deploy/systemd
 By default the script:
 
 - installs the `reachy-mini-deamon` package with `pipx`
+- requires `python3.10` and `python3.10-venv` to already be installed
 - creates the pipx virtual environment with `python3.10`
 - runs the service as the invoking sudo user, or the current user
 - creates `/etc/systemd/system/reachy-mini-deamon.service`
