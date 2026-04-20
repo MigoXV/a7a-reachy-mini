@@ -2,7 +2,8 @@
 
 This directory contains a small installer for running `reachy-mini-deamon` as a
 systemd service. The installer uses `pipx` to install the Python application for
-the selected runtime user, then writes and enables a system-level unit.
+the selected runtime user with Python 3.10, then writes and enables a
+system-level unit.
 
 ## Usage
 
@@ -14,6 +15,7 @@ cd deploy/systemd
 By default the script:
 
 - installs the `reachy-mini-deamon` package with `pipx`
+- creates the pipx virtual environment with `python3.10`
 - runs the service as the invoking sudo user, or the current user
 - creates `/etc/systemd/system/reachy-mini-deamon.service`
 - enables and starts the service
@@ -38,6 +40,12 @@ Run under a specific Linux user:
 ./install-reachy-mini-deamon-systemd.sh --user radxa
 ```
 
+Use an explicit Python 3.10 path:
+
+```bash
+./install-reachy-mini-deamon-systemd.sh --python /usr/bin/python3.10
+```
+
 Create the unit without starting it:
 
 ```bash
@@ -50,4 +58,3 @@ Check the service after installation:
 systemctl status reachy-mini-deamon.service
 journalctl -u reachy-mini-deamon.service -f
 ```
-

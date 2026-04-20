@@ -5,6 +5,7 @@ SERVICE_NAME="reachy-mini-deamon"
 PACKAGE_SPEC="reachy-mini-deamon"
 EXECUTABLE_NAME="reachy-mini-deamon"
 RUN_USER="${SUDO_USER:-$(id -un)}"
+PYTHON_BIN="python3.10"
 START_SERVICE=1
 
 usage() {
@@ -17,6 +18,7 @@ Options:
   --executable NAME   executable installed by pipx. Default: reachy-mini-deamon
   --service NAME      systemd service name. Default: reachy-mini-deamon
   --user USER         Linux user that runs the daemon. Default: sudo user/current user
+  --python COMMAND    Python interpreter for the pipx venv. Default: python3.10
   --no-start          write and enable the unit, but do not start/restart it
   -h, --help          show this help
 
@@ -34,6 +36,24 @@ log() {
 die() {
   printf '[reachy-mini-deamon-systemd] ERROR: %s\n' "$*" >&2
   exit 1
+}
+
+as_root() {
+  if [[ "$(id -u)" -eq 0 ]]; then
+    "$@"
+  else
+    sudo "$@"
+  fi
+}
+
+as_user() {
+  local target_uid
+  target_uid="$(id -u "$RUN_USER")"
+  if [[ "$(id -u)" -eq "$target_uid" ]]; then
+    "$@"
+  else
+    sudo -H -u "$RUN_USER" "$@"
+  fi
 }
 
 while [[ $# -gt 0 ]]; do
@@ -58,6 +78,11 @@ while [[ $# -gt 0 ]]; do
       RUN_USER="$2"
       shift 2
       ;;
+    --python)
+      [[ $# -ge 2 ]] || die "--python requires a value"
+      PYTHON_BIN="$2"
+      shift 2
+      ;;
     --no-start)
       START_SERVICE=0
       shift
@@ -74,7 +99,26 @@ done
 
 command -v getent >/dev/null 2>&1 || die "getent is required"
 command -v systemctl >/dev/null 2>&1 || die "systemctl is required"
-command -v python3 >/dev/null 2>&1 || die "python3 is required"
+
+ensure_python() {
+  if command -v "$PYTHON_BIN" >/dev/null 2>&1; then
+    PYTHON_PATH="$(command -v "$PYTHON_BIN")"
+    return 0
+  fi
+
+  if command -v apt-get >/dev/null 2>&1 && [[ "$PYTHON_BIN" =~ ^python[0-9.]+$ ]]; then
+    log "$PYTHON_BIN not found; installing $PYTHON_BIN and ${PYTHON_BIN}-venv"
+    as_root apt-get update
+    as_root apt-get install -y "$PYTHON_BIN" "${PYTHON_BIN}-venv"
+    PYTHON_PATH="$(command -v "$PYTHON_BIN" || true)"
+    [[ -n "$PYTHON_PATH" ]] || die "$PYTHON_BIN was installed, but the command is still not available"
+    return 0
+  fi
+
+  die "$PYTHON_BIN is required"
+}
+
+ensure_python
 
 PASSWD_ENTRY="$(getent passwd "$RUN_USER" || true)"
 [[ -n "$PASSWD_ENTRY" ]] || die "user '$RUN_USER' was not found"
@@ -82,24 +126,6 @@ PASSWD_ENTRY="$(getent passwd "$RUN_USER" || true)"
 RUN_HOME="$(printf '%s' "$PASSWD_ENTRY" | cut -d: -f6)"
 RUN_GROUP="$(id -gn "$RUN_USER")"
 [[ -n "$RUN_HOME" && -d "$RUN_HOME" ]] || die "home directory for user '$RUN_USER' was not found"
-
-as_root() {
-  if [[ "$(id -u)" -eq 0 ]]; then
-    "$@"
-  else
-    sudo "$@"
-  fi
-}
-
-as_user() {
-  local target_uid
-  target_uid="$(id -u "$RUN_USER")"
-  if [[ "$(id -u)" -eq "$target_uid" ]]; then
-    "$@"
-  else
-    sudo -H -u "$RUN_USER" "$@"
-  fi
-}
 
 find_pipx() {
   local found=""
@@ -132,13 +158,30 @@ ensure_pipx() {
     as_root apt-get update
     as_root apt-get install -y pipx
   else
-    as_user python3 -m pip install --user pipx
+    as_user "$PYTHON_PATH" -m pip install --user pipx
   fi
 
   PIPX_BIN="$(find_pipx)" || die "pipx installation completed, but pipx was not found"
 }
 
+ensure_python_venv() {
+  if "$PYTHON_PATH" -m venv --help >/dev/null 2>&1; then
+    return 0
+  fi
+
+  if command -v apt-get >/dev/null 2>&1 && [[ "$PYTHON_BIN" =~ ^python[0-9.]+$ ]]; then
+    log "$PYTHON_BIN venv support not found; installing ${PYTHON_BIN}-venv"
+    as_root apt-get update
+    as_root apt-get install -y "${PYTHON_BIN}-venv"
+    "$PYTHON_PATH" -m venv --help >/dev/null 2>&1 || die "${PYTHON_BIN}-venv is installed, but venv still does not work"
+    return 0
+  fi
+
+  die "$PYTHON_BIN must support venv for pipx installs"
+}
+
 ensure_pipx
+ensure_python_venv
 
 USER_BIN="$RUN_HOME/.local/bin"
 EXEC_PATH="$USER_BIN/$EXECUTABLE_NAME"
@@ -146,8 +189,8 @@ UNIT_PATH="/etc/systemd/system/${SERVICE_NAME}.service"
 TMP_UNIT="$(mktemp)"
 trap 'rm -f "$TMP_UNIT"' EXIT
 
-log "installing package with pipx: $PACKAGE_SPEC"
-as_user env PATH="$USER_BIN:/usr/local/bin:/usr/bin:/bin" "$PIPX_BIN" install --force "$PACKAGE_SPEC"
+log "installing package with pipx and $PYTHON_PATH: $PACKAGE_SPEC"
+as_user env PATH="$USER_BIN:/usr/local/bin:/usr/bin:/bin" "$PIPX_BIN" install --python "$PYTHON_PATH" --force "$PACKAGE_SPEC"
 
 [[ -x "$EXEC_PATH" ]] || die "expected executable was not found at $EXEC_PATH"
 
