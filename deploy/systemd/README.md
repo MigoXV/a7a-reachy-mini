@@ -14,7 +14,7 @@ cd deploy/systemd
 
 By default the script:
 
-- installs the `reachy-mini` package with `pipx`
+- installs the `reachy-mini==1.3.1` package with `pipx`
 - requires `python3.10` and `python3.10-venv` to already be installed
 - creates the pipx virtual environment with `python3.10`
 - runs the service as the invoking sudo user, or the current user
@@ -27,6 +27,12 @@ Install from a local package directory:
 
 ```bash
 ./install-reachy-mini-daemon-systemd.sh --package /path/to/reachy-mini
+```
+
+Install a different released version:
+
+```bash
+./install-reachy-mini-daemon-systemd.sh --package 'reachy-mini==1.6.3'
 ```
 
 If the package spec installs under a different pipx package name, pass it

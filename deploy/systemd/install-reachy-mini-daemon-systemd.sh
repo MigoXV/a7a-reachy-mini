@@ -2,7 +2,7 @@
 set -Eeuo pipefail
 
 SERVICE_NAME="reachy-mini-deamon"
-PACKAGE_SPEC="reachy-mini"
+PACKAGE_SPEC="reachy-mini==1.3.1"
 PIPX_PACKAGE_NAME="reachy-mini"
 EXECUTABLE_NAME="reachy-mini-daemon"
 RUN_USER="${SUDO_USER:-$(id -un)}"
@@ -15,7 +15,7 @@ Usage:
   ./install-reachy-mini-daemon-systemd.sh [options]
 
 Options:
-  --package SPEC      pipx package spec to install. Default: reachy-mini
+  --package SPEC      pipx package spec to install. Default: reachy-mini==1.3.1
   --pipx-package NAME pipx package name for reinstall checks. Default: reachy-mini
   --executable NAME   executable installed by pipx. Default: reachy-mini-daemon
   --service NAME      systemd service name. Default: reachy-mini-deamon
@@ -177,10 +177,9 @@ trap 'rm -f "$TMP_UNIT"' EXIT
 
 log "installing package with pipx and $PYTHON_PATH: $PACKAGE_SPEC"
 if as_user env PATH="$USER_BIN:/usr/local/bin:/usr/bin:/bin" "$PIPX_BIN" list | grep -Fq "package $PIPX_PACKAGE_NAME "; then
-  as_user env PATH="$USER_BIN:/usr/local/bin:/usr/bin:/bin" "$PIPX_BIN" reinstall "$PIPX_PACKAGE_NAME" --python "$PYTHON_PATH"
-else
-  as_user env PATH="$USER_BIN:/usr/local/bin:/usr/bin:/bin" "$PIPX_BIN" install --python "$PYTHON_PATH" "$PACKAGE_SPEC"
+  as_user env PATH="$USER_BIN:/usr/local/bin:/usr/bin:/bin" "$PIPX_BIN" uninstall "$PIPX_PACKAGE_NAME"
 fi
+as_user env PATH="$USER_BIN:/usr/local/bin:/usr/bin:/bin" "$PIPX_BIN" install --python "$PYTHON_PATH" "$PACKAGE_SPEC"
 
 [[ -x "$EXEC_PATH" ]] || die "expected executable was not found at $EXEC_PATH"
 
