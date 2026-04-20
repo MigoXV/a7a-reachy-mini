@@ -1,8 +1,9 @@
 #!/usr/bin/env bash
 set -Eeuo pipefail
 
-SERVICE_NAME="reachy-mini-daemon"
+SERVICE_NAME="reachy-mini-deamon"
 PACKAGE_SPEC="reachy-mini"
+PIPX_PACKAGE_NAME="reachy-mini"
 EXECUTABLE_NAME="reachy-mini-daemon"
 RUN_USER="${SUDO_USER:-$(id -un)}"
 PYTHON_BIN="python3.10"
@@ -15,8 +16,9 @@ Usage:
 
 Options:
   --package SPEC      pipx package spec to install. Default: reachy-mini
+  --pipx-package NAME pipx package name for reinstall checks. Default: reachy-mini
   --executable NAME   executable installed by pipx. Default: reachy-mini-daemon
-  --service NAME      systemd service name. Default: reachy-mini-daemon
+  --service NAME      systemd service name. Default: reachy-mini-deamon
   --user USER         Linux user that runs the daemon. Default: sudo user/current user
   --python COMMAND    Python interpreter for the pipx venv. Default: python3.10
   --no-start          write and enable the unit, but do not start/restart it
@@ -61,6 +63,11 @@ while [[ $# -gt 0 ]]; do
     --package)
       [[ $# -ge 2 ]] || die "--package requires a value"
       PACKAGE_SPEC="$2"
+      shift 2
+      ;;
+    --pipx-package)
+      [[ $# -ge 2 ]] || die "--pipx-package requires a value"
+      PIPX_PACKAGE_NAME="$2"
       shift 2
       ;;
     --executable)
@@ -169,7 +176,11 @@ TMP_UNIT="$(mktemp)"
 trap 'rm -f "$TMP_UNIT"' EXIT
 
 log "installing package with pipx and $PYTHON_PATH: $PACKAGE_SPEC"
-as_user env PATH="$USER_BIN:/usr/local/bin:/usr/bin:/bin" "$PIPX_BIN" install --python "$PYTHON_PATH" --force "$PACKAGE_SPEC"
+if as_user env PATH="$USER_BIN:/usr/local/bin:/usr/bin:/bin" "$PIPX_BIN" list | grep -Fq "package $PIPX_PACKAGE_NAME "; then
+  as_user env PATH="$USER_BIN:/usr/local/bin:/usr/bin:/bin" "$PIPX_BIN" reinstall "$PIPX_PACKAGE_NAME" --python "$PYTHON_PATH"
+else
+  as_user env PATH="$USER_BIN:/usr/local/bin:/usr/bin:/bin" "$PIPX_BIN" install --python "$PYTHON_PATH" "$PACKAGE_SPEC"
+fi
 
 [[ -x "$EXEC_PATH" ]] || die "expected executable was not found at $EXEC_PATH"
 

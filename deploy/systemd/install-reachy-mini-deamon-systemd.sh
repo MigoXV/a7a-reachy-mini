@@ -1,1 +1,0 @@
-install-reachy-mini-daemon-systemd.sh

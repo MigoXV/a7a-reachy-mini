@@ -18,7 +18,7 @@ By default the script:
 - requires `python3.10` and `python3.10-venv` to already be installed
 - creates the pipx virtual environment with `python3.10`
 - runs the service as the invoking sudo user, or the current user
-- creates `/etc/systemd/system/reachy-mini-daemon.service`
+- creates `/etc/systemd/system/reachy-mini-deamon.service`
 - enables and starts the service
 
 ## Useful overrides
@@ -27,6 +27,13 @@ Install from a local package directory:
 
 ```bash
 ./install-reachy-mini-daemon-systemd.sh --package /path/to/reachy-mini
+```
+
+If the package spec installs under a different pipx package name, pass it
+explicitly:
+
+```bash
+./install-reachy-mini-daemon-systemd.sh --package /path/to/reachy-mini --pipx-package reachy-mini
 ```
 
 Install from a git URL:
@@ -56,6 +63,6 @@ Create the unit without starting it:
 Check the service after installation:
 
 ```bash
-systemctl status reachy-mini-daemon.service
-journalctl -u reachy-mini-daemon.service -f
+systemctl status reachy-mini-deamon.service
+journalctl -u reachy-mini-deamon.service -f
 ```
